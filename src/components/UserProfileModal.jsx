@@ -6,9 +6,9 @@ function UserProfileModal({ selectedUser, setIsProfileModalOpen }) {
           setIsProfileModalOpen(false);
         }
       }}
-      className="absolute inset-0 flex items-end z-100"
+      className="absolute inset-0 z-100 flex items-end bg-slate-900/25 backdrop-blur-[2px]"
     >
-      <div className="flex-1 bg-base-300 rounded-t-4xl p-2 sm:p-4 slide-up h-lg">
+      <div className="flex-1 rounded-t-4xl border-t border-white/80 bg-linear-to-br from-pink-50 via-white to-blue-50 p-2 shadow-xl sm:p-4 slide-up h-lg">
         <div className="relative">
           {/* image */}
           <div className="absolute left-1/2 top-0 translate-x-[-50%] translate-y-[-50%] size-40 rounded-full p-1.5 bg-white">
