@@ -29,8 +29,8 @@ function Header({ user, setIsProfileModalOpen }) {
     const diffMin = Math.floor(diffMs / (60 * 1000)); // converting the ms into minutes
     if (diffMin < 1) return "just now";
     if (diffMin < 60) return `${diffMin} min ago`;
-    if (diffMin < 1440) return `${diffMin} hour ago`; // there is 1440 minutes in 24 hours
-    return lastSeen.toLocaleDateString();
+    if (diffMin < 1440) return `${Math.floor(diffMin / 60)} hour ago`; // there is 1440 minutes in 24 hours
+    return `last seen on ${lastSeen.toLocaleDateString()}`;
   }
 
   const handleMessagesDelete = (e) => {

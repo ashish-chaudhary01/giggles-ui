@@ -7,7 +7,7 @@ function MessageInput() {
   const [inputText, setInputText] = useState("");
   const [imagePreview, setImagePreview] = useState(null);
   const [isSending, setIsSending] = useState(false);
-  const { sendMessage, selectedUser } = useChatStore();
+  const { sendMessage, selectedUser, handleInput } = useChatStore();
   const fileInputRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -94,6 +94,7 @@ function MessageInput() {
           <Image />
         </div>
         <input
+          onInput={handleInput}
           ref={inputRef}
           type="text"
           placeholder="Type a message"

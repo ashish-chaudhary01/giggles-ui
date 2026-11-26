@@ -14,6 +14,14 @@ export const useChatStore = create((set, get) => ({
   isSearchingUser: false,
   searchResult: [],
 
+  // typingUserId:null,
+  // startTyping:(receiverId)=> {
+  //   const {socket} = get();
+  //   if(receiverId){
+
+  //   }
+  // } ,
+
   setSelectedUser: (selectedUser) =>
     set({
       selectedUser,

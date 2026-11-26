@@ -62,7 +62,7 @@ function ChatContainer() {
               </div>
               <div className="chat-header"></div>
               <div
-                className={`chat-bubble text-wrap max-w-[90%] sm:max-w-[75%] lg:max-w-[60%] min-w-0 ${msg.senderId !== selectedUser._id && "chat-bubble-info"}`}
+                className={`chat-bubble text-wrap max-w-[90%] sm:max-w-[75%] lg:max-w-[60%] min-w-0 ${msg.senderId !== selectedUser._id && "chat-bubble-info"} flex gap-2`}
               >
                 {msg.image && (
                   <img
@@ -71,10 +71,10 @@ function ChatContainer() {
                     className="rounded-lg h-48 object-cover mb-2"
                   />
                 )}
-                {msg.text && <span className="wrap-anywhere">{msg.text}</span>}
-              </div>
-              {msg.senderId !== selectedUser._id && (
-                <div className="flex gap-1 justify-end items-center mt-1">
+                {msg.text && (
+                  <span className="wrap-anywhere leading-4">{msg.text}</span>
+                )}
+                <span className="text-end">
                   <time className="text-xs opacity-50">
                     {new Date(msg.createdAt).toLocaleTimeString([], {
                       hour: "numeric",
@@ -82,6 +82,11 @@ function ChatContainer() {
                       hour12: true,
                     })}
                   </time>
+                </span>
+              </div>
+
+              {msg.senderId !== selectedUser._id && (
+                <div className="flex gap-1 justify-end items-center mt-1">
                   <div className="">
                     {msg.status === "sent" ? (
                       <Check size={15} />
