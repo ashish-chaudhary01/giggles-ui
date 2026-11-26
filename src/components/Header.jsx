@@ -7,7 +7,7 @@ import toast from "react-hot-toast";
 
 function Header({ user, setIsProfileModalOpen }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const { setSelectedUser, selectedUser } = useChatStore();
+  const { setSelectedUser, selectedUser, typingUserId } = useChatStore();
   const { onlineUsers } = useAuthStore();
   const isOnline = onlineUsers.includes(selectedUser._id);
 
@@ -81,7 +81,11 @@ function Header({ user, setIsProfileModalOpen }) {
             <p
               className={`leading-relaxed tracking-wide text-sm text-gray-500 ${isOnline && "text-green-500"}`}
             >
-              {isOnline ? "Online" : formatLastSeen(user.lastSeenAt)}
+              {typingUserId === selectedUser._id
+                ? "typing..."
+                : isOnline
+                  ? "Online"
+                  : formatLastSeen(user.lastSeenAt)}
             </p>
           </div>
         </div>

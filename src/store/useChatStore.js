@@ -14,13 +14,20 @@ export const useChatStore = create((set, get) => ({
   isSearchingUser: false,
   searchResult: [],
 
-  // typingUserId:null,
-  // startTyping:(receiverId)=> {
-  //   const {socket} = get();
-  //   if(receiverId){
+  typingUserId: null,
+  startTyping: (receiverId) => {
+    const socket = useAuthStore.getState().socket;
+    socket.emit("typing:start", {
+      receiverId: receiverId,
+    });
+  },
 
-  //   }
-  // } ,
+  stopTyping: (receiverId) => {
+    const socket = useAuthStore.getState().socket;
+    socket.emit("typing:stop", {
+      receiverId: receiverId,
+    });
+  },
 
   setSelectedUser: (selectedUser) =>
     set({
@@ -222,17 +229,34 @@ export const useChatStore = create((set, get) => ({
       }));
     };
 
+    const handleUserTyping = (data) => {
+      set({ typingUserId: data.typingUserId });
+    };
+
+    const handleUserStoppedTyping = (data) => {
+      set({
+        typingUserId:
+          get().typingUserId.toString() === data.typingUserId.toString()
+            ? null
+            : get().typingUserId,
+      });
+    };
+
     socket.on("newMessage", handleNewMessage);
     socket.on("connect", handleSocketConnect);
     socket.on("messageStatusUpdated", handleMessageStatusUpdate);
     socket.on("messageSeen", handleMessageSeenStatus);
     socket.on("userOffline", handleUserOffline);
+    socket.on("userTyping", handleUserTyping);
+    socket.on("userStoppedTyping", handleUserStoppedTyping);
     return () => {
       socket.off("newMessage", handleNewMessage);
       socket.off("connect", handleSocketConnect);
       socket.off("messageStatusUpdated", handleMessageStatusUpdate);
       socket.off("messageSeen", handleMessageSeenStatus);
       socket.off("userOffline", handleUserOffline);
+      socket.off("userTyping", handleUserTyping);
+      socket.off("userStoppedTyping", handleUserStoppedTyping);
     };
   },
 

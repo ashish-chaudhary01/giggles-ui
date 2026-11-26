@@ -7,7 +7,7 @@ function MessageInput() {
   const [inputText, setInputText] = useState("");
   const [imagePreview, setImagePreview] = useState(null);
   const [isSending, setIsSending] = useState(false);
-  const { sendMessage, selectedUser, handleInput } = useChatStore();
+  const { sendMessage, selectedUser, startTyping, stopTyping } = useChatStore();
   const fileInputRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -52,6 +52,39 @@ function MessageInput() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  const typingTimer = useRef(null);
+  const isTyping = useRef(null);
+
+  // handle input
+  const handleInput = (e) => {
+    const value = e.target.value;
+    setInputText(value);
+    const receiverId = selectedUser._id;
+    if (!receiverId) return;
+
+    clearTimeout(typingTimer.current);
+
+    // if there is no value in input so send stop typing event
+    if (!value.trim()) {
+      if (isTyping.current) stopTyping(receiverId);
+      isTyping.current = false;
+      return;
+    }
+
+    // if typing is not started yet
+    // start the typing
+    if (!isTyping.current) {
+      startTyping(receiverId);
+      isTyping.current = true;
+    }
+
+    // emit stopTyping after 2 sec if user is not typing
+    typingTimer.current = setTimeout(() => {
+      stopTyping(receiverId);
+      isTyping.current = false;
+    }, 2000);
+  };
+
   // for automatically focus on input box whenever selectedUser changes
   useEffect(() => {
     inputRef.current?.focus();
@@ -94,12 +127,11 @@ function MessageInput() {
           <Image />
         </div>
         <input
-          onInput={handleInput}
           ref={inputRef}
           type="text"
           placeholder="Type a message"
           value={inputText}
-          onChange={(e) => setInputText(e.target.value)}
+          onChange={handleInput}
           className="w-full px-6 p-2 sm:py-3 outline-none border-2 border-black/15 bg-gray-100 rounded-full focus:border-blue-400"
         />
 
