@@ -49,7 +49,7 @@ function ChatList({ inputSearch }) {
         filteredList.map((chat, idx) => (
           <div
             key={chat.user?._id || idx}
-            className={`p-3 sm:p-4 flex gap-3 rounded-xl hover:bg-black/10 cursor-pointer transition-all duration-75 ${selectedUser === chat && "bg-black/10"}`}
+            className={`p-3 sm:p-4 flex gap-3 rounded-xl hover:bg-black/10 cursor-pointer transition-all duration-75 ${selectedUser._id === chat.user?._id && "bg-black/10"}`}
             onClick={() => {
               setSelectedUser(chat.user);
               setIsProfileModalOpen(false);
