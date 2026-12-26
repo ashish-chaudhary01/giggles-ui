@@ -24,17 +24,17 @@ function ChatList({ inputSearch }) {
   const filteredList =
     inputSearch.trim().length > 0
       ? chatUsers.filter((chat) => {
-          const inputQuery = inputSearch.trim().toLowerCase();
-          const userEmail = chat.user.email;
-          const username = chat.user.username;
-          const fullName = chat.user.fullName;
+        const inputQuery = inputSearch.trim().toLowerCase();
+        const userEmail = chat.user.email;
+        const username = chat.user.username;
+        const fullName = chat.user.fullName;
 
-          return (
-            fullName.includes(inputQuery) ||
-            userEmail.includes(inputQuery) ||
-            username.includes(inputQuery)
-          );
-        })
+        return (
+          fullName.includes(inputQuery) ||
+          userEmail.includes(inputQuery) ||
+          username.includes(inputQuery)
+        );
+      })
       : chatUsers;
 
   if (isUsersLoading) return <SidebarSkeleton />;
@@ -49,7 +49,7 @@ function ChatList({ inputSearch }) {
         filteredList.map((chat, idx) => (
           <div
             key={chat.user?._id || idx}
-            className={`p-3 sm:p-4 flex gap-3 rounded-xl hover:bg-black/10 cursor-pointer transition-all duration-75 ${selectedUser._id === chat.user?._id && "bg-black/10"}`}
+            className={`p-3 sm:p-4 flex gap-3 rounded-xl hover:bg-black/10 cursor-pointer transition-all duration-75 ${selectedUser?._id === chat.user?._id && "bg-black/10"}`}
             onClick={() => {
               setSelectedUser(chat.user);
               setIsProfileModalOpen(false);
