@@ -14,6 +14,7 @@ export const useAuthStore = create((set, get) => ({
   socket: null,
   isSocketConnected: false,
   onlineUsers: [],
+  hasReceivedOnlineUsers: false,
 
   checkAuth: async () => {
     try {
@@ -115,19 +116,28 @@ export const useAuthStore = create((set, get) => ({
       set({ isSocketConnected: true });
     });
     socket.on("disconnect", () => {
-      set({ isSocketConnected: false, onlineUsers: [] });
+      set({
+        isSocketConnected: false,
+        onlineUsers: [],
+        hasReceivedOnlineUsers: false,
+      });
     });
     socket.on("connect_error", (error) => {
       console.error("Socket connection failed", error.message);
     });
     socket.on("getOnlineUsers", (userIds) => {
-      set({ onlineUsers: userIds });
+      set({ onlineUsers: userIds, hasReceivedOnlineUsers: true });
     });
     socket.connect();
   },
   // disconnect socket
   disconnectSocket: () => {
     get().socket?.disconnect();
-    set({ socket: null, isSocketConnected: false, onlineUsers: [] });
+    set({
+      socket: null,
+      isSocketConnected: false,
+      onlineUsers: [],
+      hasReceivedOnlineUsers: false,
+    });
   },
 }));

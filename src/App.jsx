@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { Toaster } from "react-hot-toast";
 import ProfilePage from "./pages/ProfilePage";
 import VideoCallProvider from "./components/VideoCallProvider";
+import BrowserNotificationListener from "./components/BrowserNotificationListener";
 
 function App() {
   const { authUser, checkAuth } = useAuthStore();
@@ -17,6 +18,7 @@ function App() {
   return (
     <>
       <VideoCallProvider>
+        <BrowserNotificationListener />
         <Routes>
           <Route
             path="/"

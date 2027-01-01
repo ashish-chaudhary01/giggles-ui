@@ -2,10 +2,10 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
-  CallControls,
   CallingState,
   SpeakerLayout,
   StreamCall,
@@ -14,14 +14,51 @@ import {
   useCallStateHooks,
   useCalls,
 } from "@stream-io/video-react-sdk";
+import {
+  BellRing,
+  Mic,
+  MicOff,
+  PhoneOff,
+  Video,
+  VideoOff,
+  X,
+} from "lucide-react";
 import toast from "react-hot-toast";
 import { axiosInstance } from "../lib/axios";
 import { useAuthStore } from "../store/useAuthStore";
 import { VideoCallContext } from "../store/useVideoCall";
+import {
+  areBrowserNotificationsEnabled,
+  subscribeToBrowserNotificationPreference,
+} from "../lib/browserNotifications";
 
-function ActiveCall({ call, onClose }) {
-  const { useCallCallingState } = useCallStateHooks();
+function CallAction({ label, onClick, disabled, children, danger = false }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      disabled={disabled}
+      className={`flex min-w-20 flex-col items-center gap-1 rounded-xl px-4 py-2 text-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${
+        danger
+          ? "bg-red-600 text-white hover:bg-red-700"
+          : "bg-white/10 text-white hover:bg-white/20"
+      }`}
+    >
+      {children}
+      <span>{label}</span>
+    </button>
+  );
+}
+
+function ActiveCallPanel({ call, onClose }) {
+  const { useCallCallingState, useMicrophoneState, useCameraState } =
+    useCallStateHooks();
   const callingState = useCallCallingState();
+  const microphone = useMicrophoneState({ optimisticUpdates: true });
+  const camera = useCameraState({ optimisticUpdates: true });
+  const [isEnding, setIsEnding] = useState(false);
 
   useEffect(() => {
     if (
@@ -32,16 +69,102 @@ function ActiveCall({ call, onClose }) {
     }
   }, [callingState, onClose]);
 
+  const endCall = async () => {
+    if (isEnding) return;
+    setIsEnding(true);
+    try {
+      await call.leave();
+      onClose();
+    } catch (error) {
+      console.error("Failed to end video call", error);
+      toast.error("Could not end the call. Please try again.");
+      setIsEnding(false);
+    }
+  };
+
+  const toggleMicrophone = async () => {
+    try {
+      await microphone.microphone.toggle();
+    } catch (error) {
+      console.error("Failed to toggle microphone", error);
+      toast.error("Could not change microphone state.");
+    }
+  };
+
+  const toggleCamera = async () => {
+    try {
+      await camera.camera.toggle();
+    } catch (error) {
+      console.error("Failed to toggle camera", error);
+      toast.error("Could not change camera state.");
+    }
+  };
+
   return (
-    <StreamCall call={call}>
-      <div className="fixed inset-0 z-[200] flex flex-col bg-slate-950 p-3 text-white sm:p-6">
-        <div className="flex min-h-0 flex-1 items-center justify-center">
+    <div className="fixed inset-0 z-[200] flex flex-col bg-slate-950 p-3 text-white sm:p-6">
+      <header className="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <h2 className="font-semibold">Video call</h2>
+          <p className="text-sm text-white/60">
+            {callingState === CallingState.JOINED ? "Connected" : "Connecting..."}
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-label="Close and end call"
+          title="Close and end call"
+          onClick={endCall}
+          disabled={isEnding}
+          className="rounded-full p-2 text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-50"
+        >
+          <X size={22} />
+        </button>
+      </header>
+      <div className="flex min-h-0 flex-1 items-center justify-center py-4">
+        <div className="h-full w-full overflow-hidden rounded-2xl">
           <SpeakerLayout />
         </div>
-        <div className="flex justify-center py-3">
-          <CallControls onLeave={onClose} />
-        </div>
       </div>
+      <footer className="flex justify-center gap-3 border-t border-white/10 pt-4">
+        <CallAction
+          label={microphone.optionsAwareIsMute ? "Unmute" : "Mute"}
+          onClick={toggleMicrophone}
+          disabled={microphone.isTogglePending || isEnding}
+        >
+          {microphone.optionsAwareIsMute ? (
+            <MicOff size={20} />
+          ) : (
+            <Mic size={20} />
+          )}
+        </CallAction>
+        <CallAction
+          label={camera.optionsAwareIsMute ? "Turn camera on" : "Turn camera off"}
+          onClick={toggleCamera}
+          disabled={camera.isTogglePending || isEnding}
+        >
+          {camera.optionsAwareIsMute ? (
+            <VideoOff size={20} />
+          ) : (
+            <Video size={20} />
+          )}
+        </CallAction>
+        <CallAction
+          label="End call"
+          onClick={endCall}
+          disabled={isEnding}
+          danger
+        >
+          <PhoneOff size={20} />
+        </CallAction>
+      </footer>
+    </div>
+  );
+}
+
+function ActiveCall({ call, onClose }) {
+  return (
+    <StreamCall call={call}>
+      <ActiveCallPanel call={call} onClose={onClose} />
     </StreamCall>
   );
 }
@@ -50,14 +173,24 @@ function IncomingCall({ call, onAccept, onDecline, busy }) {
   const callerName = call.state.createdBy?.name || "Someone";
 
   return (
-    <div className="fixed inset-0 z-[190] flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl">
-        <h2 className="text-xl font-semibold">{callerName} is calling</h2>
-        <p className="mt-2 text-sm text-slate-500">Incoming video call</p>
-        <div className="mt-6 flex justify-center gap-3">
+    <div className="pointer-events-none fixed inset-x-0 top-3 z-[2000] flex justify-center px-3">
+      <div
+        role="alert"
+        className="pointer-events-auto flex w-full max-w-lg items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl sm:p-4"
+      >
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700">
+          <BellRing size={21} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate font-semibold text-slate-900">
+            {callerName} is calling
+          </h2>
+          <p className="text-sm text-slate-500">Incoming video call</p>
+        </div>
+        <div className="flex shrink-0 gap-2">
           <button
             type="button"
-            className="btn btn-success"
+            className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
             onClick={() => onAccept(call)}
             disabled={busy}
           >
@@ -65,7 +198,7 @@ function IncomingCall({ call, onAccept, onDecline, busy }) {
           </button>
           <button
             type="button"
-            className="btn btn-error"
+            className="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
             onClick={() => onDecline(call)}
             disabled={busy}
           >
@@ -79,10 +212,52 @@ function IncomingCall({ call, onAccept, onDecline, busy }) {
 
 function CallLayer({ currentUserId, activeCall, setActiveCall, busy, setBusy }) {
   const calls = useCalls();
+  const notifiedCallIds = useRef(new Set());
+  const [notificationPreferenceVersion, setNotificationPreferenceVersion] =
+    useState(0);
   const incomingCall = calls.find(
     (call) =>
       call.ringing &&
       String(call.state.createdBy?.id || "") !== String(currentUserId),
+  );
+
+  useEffect(() => {
+    if (
+      !incomingCall ||
+      document.visibilityState === "visible" ||
+      !areBrowserNotificationsEnabled()
+    ) {
+      return;
+    }
+
+    const callId = String(incomingCall.cid);
+    if (notifiedCallIds.current.has(callId)) return;
+    notifiedCallIds.current.add(callId);
+
+    try {
+      const notification = new Notification(
+        `${incomingCall.state.createdBy?.name || "Someone"} is calling`,
+        {
+          body: "Open Giggles to accept or decline the video call.",
+          icon: "/GigglesLogo.png",
+          tag: `giggles-call-${callId}`,
+        },
+      );
+      notification.onclick = () => {
+        window.focus();
+        notification.close();
+      };
+    } catch (error) {
+      console.error("Could not show incoming call notification", error);
+    }
+  }, [incomingCall, notificationPreferenceVersion]);
+
+  useEffect(
+    () =>
+      subscribeToBrowserNotificationPreference(() => {
+        setNotificationPreferenceVersion((version) => version + 1);
+      }),
+    [],
   );
 
   const acceptCall = async (call) => {
@@ -130,10 +305,22 @@ function CallLayer({ currentUserId, activeCall, setActiveCall, busy, setBusy }) 
 
 export default function VideoCallProvider({ children }) {
   const authUser = useAuthStore((state) => state.authUser);
+  const onlineUsers = useAuthStore((state) => state.onlineUsers);
+  const isSocketConnected = useAuthStore((state) => state.isSocketConnected);
+  const hasReceivedOnlineUsers = useAuthStore(
+    (state) => state.hasReceivedOnlineUsers,
+  );
   const currentUserId = authUser?._id || authUser?.id;
   const [client, setClient] = useState(null);
   const [activeCall, setActiveCall] = useState(null);
   const [busy, setBusy] = useState(false);
+  const callRejectedListener = useRef(null);
+
+  useEffect(() => {
+    if (activeCall || !callRejectedListener.current) return;
+    callRejectedListener.current();
+    callRejectedListener.current = null;
+  }, [activeCall]);
 
   useEffect(() => {
     if (!currentUserId) {
@@ -166,7 +353,6 @@ export default function VideoCallProvider({ children }) {
         setClient(videoClient);
       } catch (error) {
         console.error("Failed to initialize Stream Video", error);
-        toast.error("Video calling could not connect.");
       }
     };
 
@@ -194,11 +380,48 @@ export default function VideoCallProvider({ children }) {
         toast.error("You cannot call yourself.");
         return;
       }
+      if (!isSocketConnected || !hasReceivedOnlineUsers) {
+        toast.error("Online status is still loading. Please try again.");
+        return;
+      }
+      if (!onlineUsers.some((userId) => String(userId) === String(otherUserId))) {
+        toast.error(`${otherUser.fullName || "This user"} is offline.`);
+        return;
+      }
 
       setBusy(true);
       let call;
+      let wasRejected = false;
+      let hasJoined = false;
+      let rejectionHandled = false;
+      let unsubscribeRejected = () => {};
+
+      const handleRejected = async () => {
+        wasRejected = true;
+        if (!hasJoined || rejectionHandled) return;
+        rejectionHandled = true;
+        try {
+          await call.leave();
+        } catch (error) {
+          console.error("Failed to leave declined video call", error);
+        }
+        setActiveCall((currentCall) =>
+          currentCall?.cid === call.cid ? null : currentCall,
+        );
+        setBusy(false);
+        toast("The other person declined the call.");
+        unsubscribeRejected();
+        if (callRejectedListener.current === unsubscribeRejected) {
+          callRejectedListener.current = null;
+        }
+      };
+
       try {
         call = client.call("default", crypto.randomUUID());
+        unsubscribeRejected = call.on("call.rejected", () => {
+          void handleRejected();
+        });
+        callRejectedListener.current = unsubscribeRejected;
         await call.getOrCreate({
           ring: true,
           data: {
@@ -208,11 +431,31 @@ export default function VideoCallProvider({ children }) {
             ],
           },
         });
+        if (wasRejected) {
+          toast("The other person declined the call.");
+          unsubscribeRejected();
+          callRejectedListener.current = null;
+          return;
+        }
         await call.join();
+        hasJoined = true;
+        if (wasRejected) {
+          await call.leave();
+          toast("The other person declined the call.");
+          unsubscribeRejected();
+          callRejectedListener.current = null;
+          return;
+        }
         setActiveCall(call);
       } catch (error) {
-        console.error("Failed to start video call", error);
-        toast.error("Could not start the video call. Please try again.");
+        if (wasRejected) {
+          toast("The other person declined the call.");
+        } else {
+          console.error("Failed to start video call", error);
+          toast.error("Could not start the video call. Please try again.");
+        }
+        unsubscribeRejected();
+        callRejectedListener.current = null;
         if (call) {
           try {
             await call.leave();
@@ -224,7 +467,15 @@ export default function VideoCallProvider({ children }) {
         setBusy(false);
       }
     },
-    [activeCall, busy, client, currentUserId],
+    [
+      activeCall,
+      busy,
+      client,
+      currentUserId,
+      hasReceivedOnlineUsers,
+      isSocketConnected,
+      onlineUsers,
+    ],
   );
 
   const value = useMemo(
