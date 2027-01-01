@@ -1,6 +1,8 @@
 import axios from "axios";
 
+const backendUrl = import.meta.env.VITE_BACKEND_URL.replace(/\/+$/, "");
+
 export const axiosInstance = axios.create({
-  baseURL: `${import.meta.env.VITE_BACKEND_URL}/api/v1`,
+  baseURL: `${backendUrl}/api/v1`,
   withCredentials: true,
 });

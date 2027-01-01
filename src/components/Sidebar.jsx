@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import ChatList from "./ChatList";
 import SearchList from "./SearchList";
 import { useState } from "react";
+import NotificationPermissionButton from "./NotificationPermissionButton";
 
 function Sidebar() {
   const [inputSearch, setInputSearch] = useState("");
@@ -16,12 +17,7 @@ function Sidebar() {
       <div className="flex items-center gap-2 p-2 sm:p-0 justify-between">
         <h2 className="text-2xl font-bold text-[#394E6A]">Giggles</h2>
         <div className="flex items-center gap-2 sm:gap-2">
-          <div
-            onClick={logout}
-            className="rounded-full hover:bg-black/10 p-2 duration-200 text-gray-700 hover:text-gray-900 cursor-pointer"
-          >
-            <LogOut size={23} />
-          </div>
+          <NotificationPermissionButton />
           <Link to={"/profile"}>
             <img
               src={authUser?.profilePic || "/avtar.jpg"}
@@ -29,6 +25,12 @@ function Sidebar() {
               className="size-10 object-cover rounded-full cursor-pointer"
             />
           </Link>
+          <div
+            onClick={logout}
+            className="rounded-full hover:bg-black/10 p-2 duration-200 text-gray-700 hover:text-gray-900 cursor-pointer"
+          >
+            <LogOut size={23} />
+          </div>
         </div>
       </div>
       {/* search bar */}
