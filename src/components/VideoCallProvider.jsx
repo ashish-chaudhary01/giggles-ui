@@ -7,7 +7,7 @@ import {
 } from "react";
 import {
   CallingState,
-  SpeakerLayout,
+  PaginatedGridLayout,
   StreamCall,
   StreamVideo,
   StreamVideoClient,
@@ -120,9 +120,13 @@ function ActiveCallPanel({ call, onClose }) {
           <X size={22} />
         </button>
       </header>
-      <div className="flex min-h-0 flex-1 items-center justify-center py-4">
-        <div className="h-full w-full overflow-hidden rounded-2xl">
-          <SpeakerLayout />
+      <div className="video-call-stage flex min-h-0 flex-1 items-center justify-center py-2 sm:py-4">
+        <div className="h-full w-full overflow-hidden rounded-xl sm:rounded-2xl">
+          <PaginatedGridLayout
+            groupSize={16}
+            pageArrowsVisible={false}
+            mirrorLocalParticipantVideo
+          />
         </div>
       </div>
       <footer className="flex justify-center gap-3 border-t border-white/10 pt-4">
