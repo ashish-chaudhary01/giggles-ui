@@ -1,14 +1,16 @@
-import { ArrowLeft, EllipsisVertical, Trash } from "lucide-react";
+import { ArrowLeft, EllipsisVertical, Trash, Video } from "lucide-react";
 import { useChatStore } from "../store/useChatStore";
 import { useEffect, useState } from "react";
 import { useAuthStore } from "../store/useAuthStore";
 import { axiosInstance } from "../lib/axios";
 import toast from "react-hot-toast";
+import { useVideoCall } from "../store/useVideoCall";
 
 function Header({ user, setIsProfileModalOpen }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { setSelectedUser, selectedUser, typingUserId } = useChatStore();
   const { onlineUsers } = useAuthStore();
+  const { startCall, isReady, isBusy } = useVideoCall();
   const isOnline = onlineUsers.includes(selectedUser._id);
 
   useEffect(() => {
@@ -91,11 +93,25 @@ function Header({ user, setIsProfileModalOpen }) {
         </div>
       </div>
       {/* right */}
-      <div
-        onClick={() => setIsModalOpen(!isModalOpen)}
-        className="hover:bg-black/10 duration-200 p-2 rounded-full"
-      >
-        <EllipsisVertical />
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          title="Start video call"
+          aria-label={`Start video call with ${user.fullName}`}
+          onClick={() => startCall(user)}
+          disabled={!isReady || isBusy}
+          className="rounded-full p-2 duration-200 hover:bg-black/10 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Video size={20} />
+        </button>
+        <button
+          type="button"
+          aria-label="Chat options"
+          onClick={() => setIsModalOpen(!isModalOpen)}
+          className="rounded-full p-2 duration-200 hover:bg-black/10"
+        >
+          <EllipsisVertical />
+        </button>
       </div>
 
       {/* more chat settings modal */}
